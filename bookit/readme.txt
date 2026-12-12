@@ -5,7 +5,7 @@ Tags: booking calendar, appointment booking, appointment calendar, booking, cale
 Requires at least: 6.3
 Requires PHP: 7.4
 Tested up to: 7.1
-Stable tag: 2.6.0.10
+Stable tag: 2.6.0.11
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -67,6 +67,12 @@ This section describes how to install the plugin and get it working.
 
 
 == Changelog ==
+
+= 2.6.0.11 2026-12-11 =
+
+* Tweak - Improved how Stripe connection settings are saved.
+* Tweak - Added the `BOOKIT_ENCRYPTION_KEY` constant to set your own key for stored Stripe connection settings.
+* Tweak - Added the `BOOKIT_DISABLE_ENCRYPTION` constant to store Stripe connection settings without encryption, for example before going back to an earlier version.
 
 = 2.6.0.10 2026-11-25 =
 

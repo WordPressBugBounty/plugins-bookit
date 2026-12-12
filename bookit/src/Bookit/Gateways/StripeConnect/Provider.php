@@ -15,9 +15,12 @@ class Provider extends Service_Provider {
 
 	/**
 	 * @inheritDoc
+	 *
+	 * @since 2.6.0.11 Registers the encryption of the stored Stripe keys.
 	 */
 	public function register() {
 		$this->container->singleton( REST::class );
+		$this->container->register( Secret_Keys\Provider::class );
 
 		$this->register_hooks();
 	}

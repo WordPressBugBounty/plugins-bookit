@@ -8,6 +8,7 @@ use Bookit\Classes\Vendor\Payments;
 use Bookit\Classes\Database\Payments as PaymentDb;
 use Bookit\Classes\Admin\SettingsController;
 use Bookit\Classes\Database\Staff_Services;
+use Bookit\Gateways\StripeConnect\Secret_Keys\Storage;
 use Bookit\Helpers\SerializationHelper;
 
 /**
@@ -155,17 +156,21 @@ class Merchant extends Abstract_Merchant {
 	 * Returns the stripe client secret stored for server-side transactions.
 	 *
 	 * @since 2.5.0
+	 * @since 2.6.0.11 Returns the stored client secret decrypted, or an empty string when it cannot be decrypted.
 	 *
 	 * @return string
 	 */
 	public function get_client_secret() {
 		$keys = get_option( $this->get_signup_data_key() );
 
-		if ( empty( $keys[ $this->get_mode() ]->access_token ) ) {
+		if (
+			empty( $keys[ $this->get_mode() ]->access_token )
+			|| ! is_string( $keys[ $this->get_mode() ]->access_token )
+		) {
 			return '';
 		}
 
-		return $keys[ $this->get_mode() ]->access_token;
+		return bookit( Storage::class )->decrypt_access_token( $keys[ $this->get_mode() ]->access_token, $this->get_mode() );
 	}
 
 	/**
@@ -734,6 +739,7 @@ class Merchant extends Abstract_Merchant {
 	 * @since 2.5.0
 	 * @since 2.5.4.1 Validate the PaymentIntent amount matches the expected service price.
 	 * @since 2.6.0.10 Only confirm a PaymentIntent ID, and refuse a visitor after repeated card declines.
+	 * @since 2.6.0.11 Refuse the payment without calling Stripe when the stored access token cannot be decrypted.
 	 *
 	 * @return array Ajax response.
 	 */
@@ -758,6 +764,10 @@ class Merchant extends Abstract_Merchant {
 
 		$payment_intent_id = ! empty( $_POST['payment_intent_id'] ) ? \sanitize_text_field( $_POST['payment_intent_id'] ) : '';
 		if ( ! empty( $_POST['payment_intent_id'] ) && ! $this->is_payment_intent_id( $payment_intent_id ) ) {
+			return wp_send_json_error( [ 'message' => __( 'Error occurred during Payment request!', 'bookit' ) ] );
+		}
+
+		if ( bookit( Storage::class )->has_unreadable_access_token( get_option( $this->get_signup_data_key() ), $this->get_mode() ) ) {
 			return wp_send_json_error( [ 'message' => __( 'Error occurred during Payment request!', 'bookit' ) ] );
 		}
 
