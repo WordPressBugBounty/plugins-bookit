@@ -26,15 +26,27 @@ $( document ).ready(() => {
   Vue.mixin( mixin );
   Vue.use( Toasted);
 
-  $('.bookit-app').each(function () {
+  /*
+   * Mount only the calendars the server registered, and render them with a render function
+   * rather than compiling markup found on the page.
+   */
+  const calendars = Array.isArray( window.bookit_calendars ) ? window.bookit_calendars : [];
+
+  calendars.forEach( ( calendar ) => {
+    const el = document.getElementById( calendar.id );
+
+    if ( ! el ) {
+      return;
+    }
+
     new Vue({
-      el: $(this)[0],// selector
+      el,
       beforeCreate() {
         this.$store = createStore(_.cloneDeep(store));
       },
-      components: {
-        'bookit': Bookit, // Frontend main component
-      },
+      render: ( h ) => h( 'div', { attrs: { id: 'bookit-app' }, class: 'bookit-app' }, [
+        h( Bookit, { props: calendar.props } ),
+      ] ),
     });
   });
 

@@ -29,7 +29,7 @@ class Plugin {
 	 *
 	 * @var string
 	 */
-	public const VERSION = '2.6.0.11';
+	public const VERSION = '2.6.0.12';
 
 	/**
 	 * Stores the base slug for the plugin.

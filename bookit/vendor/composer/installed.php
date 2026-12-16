@@ -1,9 +1,9 @@
 <?php return array(
     'root' => array(
         'name' => 'stellarwp/bookit',
-        'pretty_version' => 'dev-hotfix/M26.umbreon.1',
-        'version' => 'dev-hotfix/M26.umbreon.1',
-        'reference' => '72d3c794d31a14a7b9bfce1f23572edb29db86ce',
+        'pretty_version' => 'dev-release/M26.unown',
+        'version' => 'dev-release/M26.unown',
+        'reference' => 'ac1901d3111ecb613825cb6205214e880dca82d6',
         'type' => 'wordpress-plugin',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -47,9 +47,9 @@
             'dev_requirement' => false,
         ),
         'stellarwp/bookit' => array(
-            'pretty_version' => 'dev-hotfix/M26.umbreon.1',
-            'version' => 'dev-hotfix/M26.umbreon.1',
-            'reference' => '72d3c794d31a14a7b9bfce1f23572edb29db86ce',
+            'pretty_version' => 'dev-release/M26.unown',
+            'version' => 'dev-release/M26.unown',
+            'reference' => 'ac1901d3111ecb613825cb6205214e880dca82d6',
             'type' => 'wordpress-plugin',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),

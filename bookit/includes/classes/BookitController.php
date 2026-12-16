@@ -101,9 +101,7 @@ class BookitController {
 			}
 		}
 
-		if ( ! empty( $user->ID ) ) {
-			$user = (object) array_merge( (array) $user->data, array( 'customer' => Customers::get( 'wp_user_id', $user->ID ) ) );
-		}
+		$user = ! empty( $user->ID ) ? self::get_frontend_user( $user ) : null;
 
 		if ( count( $categories ) <= 1 ) {
 			$key = array_search( 'category', array_column( $navigation, 'key' ) );
@@ -129,9 +127,25 @@ class BookitController {
 			'navigation'  => $navigation,
 			'theme'       => $theme, // choosen in shortcode theme
 			'time_format' => $time_format,
+			'mount_id'    => 'bookit-calendar-' . wp_generate_uuid4(),
 		);
 
-		return Template::load_template( 'bookit-calendar', $data, $display );
+		$registration = self::register_calendar( $data );
+
+		$calendar = Template::load( 'bookit-calendar', $data );
+
+		// A theme override written for the previous template prints no mount point, which would leave nothing to mount.
+		if ( ! is_string( $calendar ) || false === strpos( $calendar, $data['mount_id'] ) ) {
+			$calendar = '<div id="' . esc_attr( $data['mount_id'] ) . '"></div>';
+		}
+
+		$calendar .= $registration;
+
+		if ( ! $display ) {
+			return $calendar;
+		}
+
+		echo $calendar; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Template markup and a wp_get_inline_script_tag() tag; the fallback's mount id is escaped above.
 	}
 
 	protected static function get_base_data_by_attributes( $shortcodeAttributes ) {
@@ -322,5 +336,82 @@ class BookitController {
 			'bookit'
 		);
 		return self::render_calendar( false, $atts['category'], $atts['service'], $atts['staff'], $atts['theme'] );
+	}
+
+	/**
+	 * Hands a calendar's props to the booking app through an inline script, keyed by the mount point id the template prints.
+	 *
+	 * The app mounts only the ids registered here. An inline script rather than wp_localize_script(), so a second
+	 * shortcode on the page adds its calendar instead of replacing the first one's.
+	 *
+	 * When the app script has already been printed, as for a shortcode rendered after the head or footer scripts,
+	 * WordPress drops an inline script attached to it, so the script tag is returned for the caller to print with
+	 * the mount point instead. The app reads the registered calendars once the document is ready.
+	 *
+	 * @since 2.6.0.12
+	 *
+	 * @param array<string,mixed> $data The calendar template data built by render_calendar(), including its `mount_id`.
+	 *
+	 * @return string The inline script tag to print with the calendar, or an empty string when the app script prints it.
+	 */
+	private static function register_calendar( array $data ): string {
+		$calendar = wp_json_encode(
+			[
+				'id'    => $data['mount_id'],
+				'props' => [
+					'attributes'     => $data['attributes'],
+					'categories'     => $data['categories'],
+					'services'       => $data['services'],
+					'staff'          => $data['staff'],
+					'settings'       => $data['settings'],
+					'user'           => $data['user'],
+					'language'       => $data['language'],
+					'time_format'    => $data['time_format'],
+					'time_slot_list' => $data['slot_list'],
+					'navigation'     => $data['navigation'],
+					'theme'          => $data['theme'],
+				],
+			],
+			JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_HEX_APOS
+		);
+
+		if ( false === $calendar ) {
+			return '';
+		}
+
+		$script = 'window.bookit_calendars = window.bookit_calendars || []; window.bookit_calendars.push( ' . $calendar . ' );';
+
+		if ( wp_script_is( 'bookit-app', 'done' ) ) {
+			return wp_get_inline_script_tag( $script );
+		}
+
+		wp_add_inline_script( 'bookit-app', $script, 'before' );
+
+		return '';
+	}
+
+	/**
+	 * Reduce the logged-in visitor to the fields the public booking app reads to prefill the booking form.
+	 *
+	 * The user is printed into the page source, which can be cached and served to others or read by any
+	 * script on the page, so the account record (password hash, activation key, login) must not reach it.
+	 *
+	 * @since 2.6.0.12
+	 *
+	 * @param \WP_User $user The logged-in visitor.
+	 *
+	 * @return array{ID: int, display_name: string, user_email: string, customer: array{full_name?: string, email?: string, phone?: string|null}|null} The allowlisted user, with the visitor's Bookit customer reduced to its contact details, or a null `customer` when the visitor has none.
+	 */
+	private static function get_frontend_user( \WP_User $user ): array {
+		$customer = Customers::get( 'wp_user_id', $user->ID );
+
+		return [
+			'ID'           => $user->ID,
+			'display_name' => $user->display_name,
+			'user_email'   => $user->user_email,
+			'customer'     => is_object( $customer )
+				? Arr::only( get_object_vars( $customer ), [ 'full_name', 'email', 'phone' ] )
+				: null,
+		];
 	}
 }
